@@ -180,3 +180,75 @@ class TestCriticalPoints(TestCase):
         assert len(tp_ins._nna) == 0
         assert len(tp_ins._ccp) == 0
 """
+
+import numpy as np
+import pytest
+from numpy.testing import assert_allclose
+
+from chemtools.topology.critical import Topology
+
+
+def _gauss_func(coords):
+    return np.exp(-np.sum(coords**2, axis=-1))
+
+
+def _gauss_grad(coords):
+    val = _gauss_func(coords)
+    if coords.ndim > 1:
+        val = val[:, None]
+    return -2.0 * coords * val
+
+
+def _gauss_hess(coords):
+    val = _gauss_func(coords)
+    return (-2.0 * np.eye(3) + 4.0 * np.outer(coords, coords)) * val
+
+
+def test_topology_find_critical_points_without_coords():
+    """Topology.find_critical_points should work when coords=None (default)."""
+    pts = np.array(
+        [
+            [0.01, 0.01, -0.01],
+            [0.2, 0.0, 0.0],
+            [-0.2, 0.0, 0.0],
+            [0.0, 0.2, 0.0],
+            [0.0, 0.0, 0.2],
+        ]
+    )
+    topo = Topology(_gauss_func, _gauss_grad, _gauss_hess, pts)
+    topo.find_critical_points()
+    assert len(topo.nna) == 1
+    assert_allclose(topo.nna[0].coordinate, np.zeros(3), atol=1e-6)
+
+
+def test_topology_shape_validation():
+    """Topology should reject arrays that are not 2D with 3 columns."""
+    valid_pts = np.zeros((4, 3))
+    with pytest.raises(ValueError):
+        Topology(_gauss_func, _gauss_grad, _gauss_hess, np.zeros((4, 2)))
+    with pytest.raises(ValueError):
+        Topology(_gauss_func, _gauss_grad, _gauss_hess, np.zeros(3))
+    with pytest.raises(ValueError):
+        Topology(_gauss_func, _gauss_grad, _gauss_hess, valid_pts, coords=np.zeros((2, 2)))
+    with pytest.raises(ValueError):
+        Topology(_gauss_func, _gauss_grad, _gauss_hess, valid_pts, coords=np.zeros(3))
+
+
+def test_topology_uses_neighbour_count_dynamically():
+    """find_critical_points should use len(self._neighbours) rather than hardcoding 4."""
+    pts = np.array(
+        [
+            [0.01, -0.01, 0.01],
+            [0.2, 0.0, 0.0],
+            [-0.2, 0.0, 0.0],
+            [0.0, 0.2, 0.0],
+            [0.0, -0.2, 0.0],
+            [0.0, 0.0, 0.2],
+        ]
+    )
+    topo = Topology(_gauss_func, _gauss_grad, _gauss_hess, pts)
+    # Replace tetrahedral vertices (4) with octahedral vertices (6).
+    topo._neighbours = np.vstack((np.eye(3), -np.eye(3))) * np.sqrt(24)
+    topo.find_critical_points()
+    assert len(topo.nna) == 1
+    assert_allclose(topo.nna[0].coordinate, np.zeros(3), atol=1e-6)
