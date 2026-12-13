@@ -127,9 +127,9 @@ class DensGradTool(DensTool):
            s\left(\mathbf{r}\right) = \frac{1}{2\left(3\pi ^2 \right)^{1/3}}
            \frac{\lvert \nabla\rho\left(\mathbf{r}\right) \rvert}{\rho\left(\mathbf{r}\right)^{4/3}}
         """
-        # Mask density values less than 1.0d-30 to avoid diving by zero
+        # Mask density values less than 1.0d-30 to avoid dividing by zero
         mdens = np.ma.masked_less(self.density, 1.0e-30)
-        mdens.filled(1.0e-30)
+        mdens = mdens.filled(1.0e-30)
         # Compute reduced density gradient
         prefactor = 0.5 / (3.0 * np.pi**2)**(1.0 / 3.0)
         rdg = prefactor * self.gradient_norm / mdens**(4.0 / 3.0)
@@ -143,9 +143,9 @@ class DensGradTool(DensTool):
            \tau_\text{W} \left(\mathbf{r}\right) = \tfrac{1}{8}
            \frac{\lvert \nabla\rho\left(\mathbf{r}\right) \rvert^2}{\rho\left(\mathbf{r}\right)}
         """
-        # mask density values less than 1.0d-30 to avoid diving by zero
+        # mask density values less than 1.0d-30 to avoid dividing by zero
         mdens = np.ma.masked_less(self.density, 1.0e-30)
-        mdens.filled(1.0e-30)
+        mdens = mdens.filled(1.0e-30)
         # compute Weizsacker kinetic energy
         kinetic = self.gradient_norm**2.0 / (8.0 * mdens)
         return kinetic

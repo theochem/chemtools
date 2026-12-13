@@ -28,6 +28,7 @@ import numpy as np
 
 from numpy.testing import assert_allclose
 
+from chemtools.denstools.densbased import DensGradTool
 from chemtools.wrappers.molecule import Molecule
 from chemtools.toolbox.densbased import DensityLocalTool
 try:
@@ -63,3 +64,20 @@ def test_densbased_from_molecule_h2o():
     assert_allclose(tool.laplacian, data['nuc_lap'], rtol=1.e-7, atol=0.)
     ked_tf = 0.3 * (3.0 * np.pi**2.0)**(2.0 / 3.0) * data['nuc_dens'] ** (5. / 3.)
     assert_allclose(tool.ked_thomas_fermi, ked_tf, rtol=1.e-7, atol=0.)
+
+
+def test_densbased_small_density_returns_ndarray():
+    dens = np.array([1.0, 0.0, 1.0e-35])
+    grad = np.array([[0.1, 0.0, 0.0], [1.0e-20, 0.0, 0.0], [0.0, 0.0, 0.0]])
+    tool = DensGradTool(dens, grad)
+
+    rdg = tool.reduced_density_gradient
+    kw = tool.ked_weizsacker
+
+    assert not isinstance(rdg, np.ma.MaskedArray)
+    assert not isinstance(kw, np.ma.MaskedArray)
+    prefactor = 0.5 / (3.0 * np.pi**2) ** (1.0 / 3.0)
+    assert_allclose(rdg[1], prefactor * 1.0e-20 / (1.0e-30) ** (4.0 / 3.0))
+    assert_allclose(rdg[2], 0.0)
+    assert_allclose(kw[1], (1.0e-20) ** 2 / (8.0 * 1.0e-30))
+    assert_allclose(kw[2], 0.0)
