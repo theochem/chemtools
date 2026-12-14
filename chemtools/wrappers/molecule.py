@@ -153,6 +153,16 @@ class Molecule(object):
         """Total electronic energy."""
         return self._iodata.energy
 
+    @property
+    def cube(self):
+        """Volumetric cube data."""
+        return self._iodata.cube
+
+    @property
+    def cellvecs(self):
+        """Unit cell lattice vectors."""
+        return self._iodata.cellvecs
+
     def compute_dm(self, spin="ab"):
         """Compute the density matrix array for the specified spin orbitals.
 

@@ -147,7 +147,7 @@ def test_cube_h2o_dimer():
         np.testing.assert_equal(mol1.numbers, mol2.numbers)
         # Check grid data
         np.testing.assert_array_almost_equal(mol1.cellvecs, mol2.cellvecs, decimal=6)
-        np.testing.assert_equal(mol1.shape, mol2.shape)
+        np.testing.assert_equal(mol1.cube.shape, mol2.cube.shape)
         data1 = mol1.cube.data / mol1.cube.data
         data2 = mol2.cube.data / mol1.cube.data
         np.testing.assert_array_almost_equal(data1, data2, decimal=4)
