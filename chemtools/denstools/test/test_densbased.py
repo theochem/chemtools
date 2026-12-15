@@ -140,3 +140,10 @@ def test_dens_grad_lap_ked_based_h2o_nuclei():
     # assert_almost_equal(model.reduced_density_gradient, data['nuc_rdg'], decimal=6)
     assert_almost_equal(model.ked_hamiltonian, data['nuc_ked_ham'], decimal=4)
     assert_almost_equal(model.ked_general(0.), data['nuc_ked_ham'], decimal=4)
+
+
+def test_shannon_information_zero_density():
+    """Test shannon_information returns 0 without NaN or warnings when density is zero."""
+    d = np.array([1.0, 0.0, 0.5])
+    model = DensTool(d)
+    assert_almost_equal(model.shannon_information, np.array([0.0, 0.0, 0.5 * np.log(0.5)]), decimal=12)
