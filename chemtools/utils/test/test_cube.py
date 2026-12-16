@@ -109,6 +109,17 @@ def test_uniformgrid_from_molecule_o2_uhf():
     np.testing.assert_almost_equal(ffm_default, 1.000, decimal=2)
 
 
+def test_uniformgrid_weights_non_orthogonal():
+    # the volume of a voxel is the absolute value of the determinant of the axes
+    axes = np.array([[0.2, 0.0, 0.0], [0.1, 0.3, 0.0], [0.05, -0.1, 0.25]])
+    shape = np.array([3, 4, 5])
+    for vecs in [axes, axes[[1, 0, 2]]]:
+        cube = UniformGrid(np.array([1]), np.array([1.]), np.zeros((1, 3)), np.zeros(3),
+                           vecs, shape)
+        assert_allclose(cube.weights(method='R'), 0.2 * 0.3 * 0.25)
+        assert_allclose(cube.weights(method='R0'), 0.2 * 0.3 * 0.25)
+
+
 def test_uniformgrid_o2_raises():
     with path('chemtools.data', 'o2_uhf.fchk') as fpath:
         mol = Molecule.from_file(str(fpath))

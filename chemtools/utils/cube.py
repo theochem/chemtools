@@ -307,16 +307,12 @@ class UniformGrid(object):
                   very close to zero at the edges of the grid.
         """
         if method == 'R':
-            volume = np.linalg.norm(self._shape[0] * self._axes[0])
-            volume *= np.linalg.norm(self._shape[1] * self._axes[1])
-            volume *= np.linalg.norm(self._shape[2] * self._axes[2])
+            volume = np.abs(np.linalg.det(self._shape[:, None] * self._axes))
             numpnt = 1.0 * self._npoints
             weights = np.full(self._npoints, volume / numpnt)
 
         elif method == 'R0':
-            volume = np.linalg.norm((self._shape[0] + 1.0) * self._axes[0])
-            volume *= np.linalg.norm((self._shape[1] + 1.0) * self._axes[1])
-            volume *= np.linalg.norm((self._shape[2] + 1.0) * self._axes[2])
+            volume = np.abs(np.linalg.det((self._shape[:, None] + 1.0) * self._axes))
 
             numpnt = (self._shape[0] + 1.0) * (self._shape[1] + 1.0) * (self._shape[2] + 1.0)
             weights = np.full(self._npoints, volume / numpnt)
