@@ -129,7 +129,8 @@ class UniformGrid(object):
 
             _, v = np.linalg.eigh(itensor)
             new_coordinates = np.dot((coordinates - com), v)
-            axes = spacing * v
+            # the eigenvectors are the columns of v, while the axes are stored as rows
+            axes = spacing * v.T
 
         else:
             # Just use the original coordinates
@@ -144,8 +145,11 @@ class UniformGrid(object):
         shape = (max_coordinate - min_coordinate + 2.0 * extension) / spacing
         shape = np.ceil(shape)
         shape = np.array(shape, int)
-        # Compute origin
-        origin = com - np.dot((0.5 * shape), axes)
+        # Compute origin, so that the cube is centered on the bounding box of the molecule
+        center = 0.5 * (max_coordinate + min_coordinate)
+        if rotate:
+            center = com + np.dot(center, v.T)
+        origin = center - np.dot((0.5 * shape), axes)
 
         return cls(numbers, pseudo_numbers, coordinates, origin, axes, shape)
 
