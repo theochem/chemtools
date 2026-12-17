@@ -109,6 +109,21 @@ def test_uniformgrid_from_molecule_o2_uhf():
     np.testing.assert_almost_equal(ffm_default, 1.000, decimal=2)
 
 
+def test_uniformgrid_from_molecule_covers_atoms():
+    class Mol(object):
+        numbers = np.array([53, 6, 1])
+        pseudo_numbers = np.array([53., 6., 1.])
+        coordinates = np.array([[0., 0., 0.], [4., 1., 2.], [14., 6., 9.]])
+
+    for rotate in [False, True]:
+        cube = UniformGrid.from_molecule(Mol(), spacing=0.5, extension=5.0, rotate=rotate)
+        # position of each atom along the cube axes, in units of grid steps
+        steps = np.linalg.solve(cube.axes.T, (Mol.coordinates - cube.origin).T).T
+        # every atom is inside the cube with most of the extension around it
+        assert np.all(steps * 0.5 > 4.0)
+        assert np.all((cube.shape - 1 - steps) * 0.5 > 4.0)
+
+
 def test_uniformgrid_o2_raises():
     with path('chemtools.data', 'o2_uhf.fchk') as fpath:
         mol = Molecule.from_file(str(fpath))
@@ -155,23 +170,24 @@ def test_cube_h2o_dimer():
 
 
 def test_uniformgrid_points_h2o():
-    # replace this test with a better one later
     with path('chemtools.data', 'h2o_dimer_pbe_sto3g.fchk') as fpath:
+        mol = Molecule.from_file(str(fpath))
         cube = UniformGrid.from_file(fpath, spacing=2.0, extension=0.0, rotate=True)
-    expected = np.array([[-2.31329824e+00, -2.00000000e+00, 3.82735565e+00],
-                         [-2.31329824e+00, -4.99999997e-09, 3.82735565e+00],
-                         [-3.19696330e-01, -2.00000000e+00, 3.98720381e+00],
-                         [-3.19696330e-01, -4.99999997e-09, 3.98720381e+00],
-                         [-2.15345008e+00, -2.00000000e+00, 1.83375375e+00],
-                         [-2.15345008e+00, -4.99999997e-09, 1.83375375e+00],
-                         [-1.59848169e-01, -2.00000000e+00, 1.99360191e+00],
-                         [-1.59848169e-01, -4.99999997e-09, 1.99360191e+00],
-                         [-1.99360191e+00, -2.00000000e+00, -1.59848162e-01],
-                         [-1.99360191e+00, -4.99999997e-09, -1.59848162e-01],
-                         [-6.77400003e-09, -2.00000000e+00, 0.00000000e+00],
-                         [-6.77400003e-09, -4.99999997e-09, 0.00000000e+00],
-                         [-1.83375375e+00, -2.00000000e+00, -2.15345007e+00],
-                         [-1.83375375e+00, -4.99999997e-09, -2.15345007e+00],
-                         [ 1.59848155e-01, -2.00000000e+00, -1.99360191e+00],
-                         [ 1.59848155e-01, -4.99999997e-09, -1.99360191e+00]])
-    assert_allclose(cube.points, expected, rtol=1.e-7, atol=1.e-7)
+
+    # the cube axes are the principal axes of the nuclear charges
+    nums, coords = mol.pseudo_numbers, mol.coordinates
+    xyz = coords - nums.dot(coords) / nums.sum()
+    itensor = np.eye(3) * (nums * (xyz**2).sum(axis=1)).sum() - (xyz.T * nums).dot(xyz)
+    unit = cube.axes / 2.0
+    assert_allclose(unit.dot(unit.T), np.eye(3), atol=1.e-7)
+    inertia = unit.dot(itensor).dot(unit.T)
+    assert_allclose(inertia - np.diag(np.diag(inertia)), 0.0, atol=1.e-6)
+
+    # the longest side of the molecule gets the most points
+    assert_allclose(cube.shape, [4, 2, 2])
+    proj = coords.dot(unit.T)
+    assert np.argmax(proj.max(axis=0) - proj.min(axis=0)) == 0
+
+    # the cube is centered on the bounding box of the molecule
+    center = cube.origin + (0.5 * cube.shape).dot(cube.axes)
+    assert_allclose(center.dot(unit.T), 0.5 * (proj.max(axis=0) + proj.min(axis=0)), atol=1.e-7)
