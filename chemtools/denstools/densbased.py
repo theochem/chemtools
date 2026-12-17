@@ -54,8 +54,10 @@ class DensTool(object):
     @property
     def shannon_information(self):
         r"""Shannon information defined as :math:`\rho(r) \ln \rho(r)`."""
-        # TODO: masking might be needed
-        value = self.density * np.log(self.density)
+        # By continuity, 0 * ln(0) = 0.
+        value = np.zeros_like(self.density, dtype=float)
+        pos = self.density > 0.0
+        value[pos] = self.density[pos] * np.log(self.density[pos])
         return value
 
     @property
