@@ -53,13 +53,13 @@ class Topology(object):
             Number of polyhedron vertices.
 
         """
-        if points.ndim != 2 and points.shape[1] != 3:
+        if points.ndim != 2 or points.shape[1] != 3:
             raise ValueError("Argument points should be a 2D-array with 3 columns!")
         if points.shape[0] < 4:
             raise ValueError("At least 4 points are needed for critical point search!")
         self._points = points
 
-        if coords is not None and coords.ndim != 2 and coords.shape[1] != 3:
+        if coords is not None and (coords.ndim != 2 or coords.shape[1] != 3):
             raise ValueError("Argument coords should be a 2D-array with 3 columns.")
         if coords is not None:
             self._coords = coords
@@ -119,12 +119,15 @@ class Topology(object):
 
     def find_critical_points(self):
         """Find and store the critical points."""
-        neighs = np.zeros((4 * len(self._kdtree.data), 3))
+        n_neighbours = len(self._neighbours)
+        neighs = np.zeros((n_neighbours * len(self._kdtree.data), 3))
         for index, point in enumerate(self._kdtree.data):
-            # compute distance to 4 closest grid points
-            dists, _ = self._kdtree.query(point, 4)
+            # compute distance to closest grid points
+            dists, _ = self._kdtree.query(point, n_neighbours)
             # store coordinates of neighbouring polyhedron vertices surrounding the point
-            neighs[4 * index: 4 * index + 4, :] = point + np.max(dists) * self._neighbours
+            neighs[n_neighbours * index: n_neighbours * index + n_neighbours, :] = (
+                point + np.max(dists) * self._neighbours
+            )
 
         # compute the gradient norm of points & surrounding vertices
         points_norm = np.linalg.norm(self.grad(self._kdtree.data), axis=-1)
@@ -132,9 +135,11 @@ class Topology(object):
 
         for index, point in enumerate(self._kdtree.data):
             point_norm = points_norm[index]
-            neigh_norm = neighs_norm[4 * index: 4 * index + 4]
+            neigh_norm = neighs_norm[n_neighbours * index: n_neighbours * index + n_neighbours]
             # use central point as initial guess for critical point finding
-            if index < len(self._coords) or np.all(point_norm < neigh_norm):
+            if (self._coords is not None and index < len(self._coords)) or np.all(
+                point_norm < neigh_norm
+            ):
                 try:
                     coord = self._root_vector_func(point.copy())
                 except np.linalg.LinAlgError as _:
