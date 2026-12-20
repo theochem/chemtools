@@ -21,7 +21,6 @@
 #
 # --
 """Wrapper of Part Module."""
-import glob
 
 import numpy as np
 
